@@ -1,0 +1,32 @@
+name: noxma heartbeat check
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_age_seconds:
+        description: "Override max heartbeat age in seconds (manual test only)"
+        required: false
+        default: "900"
+
+concurrency:
+  group: noxma-heartbeat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check-heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check noxma-server heartbeat
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HEARTBEAT_URL: ${{ vars.HEARTBEAT_URL }}
+          MAX_AGE_SECONDS: ${{ github.event.inputs.max_age_seconds || '900' }}
+        run: python3 monitoring/heartbeat_check.py
